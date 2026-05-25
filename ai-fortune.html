@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>创新AI大模型抽签盒</title>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --gold: #D4A017;
+    --gold-light: #F5D06B;
+    --red: #C53030;
+    --red-dark: #8B0000;
+    --red-glow: #FF4444;
+    --bg-dark: #1A0A0A;
+    --bg-card: #2A0F0F;
+    --text-light: #FFF5E1;
+  }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-light);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(212,160,23,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 100%, rgba(197,48,48,0.06) 0%, transparent 60%);
+  }
+
+  /* ===== Header Box ===== */
+  .box-container {
+    margin-top: 40px;
+    position: relative;
+    width: 320px;
+    perspective: 800px;
+  }
+
+  .fortune-box {
+    background: linear-gradient(135deg, var(--red-dark) 0%, #5C1010 50%, var(--red-dark) 100%);
+    border: 3px solid var(--gold);
+    border-radius: 12px;
+    padding: 30px 20px;
+    text-align: center;
+    position: relative;
+    box-shadow:
+      0 0 30px rgba(212,160,23,0.2),
+      inset 0 0 30px rgba(0,0,0,0.3);
+  }
+
+  .fortune-box::before {
+    content: '';
+    position: absolute;
+    top: 8px; left: 8px; right: 8px; bottom: 8px;
+    border: 1px solid rgba(212,160,23,0.3);
+    border-radius: 8px;
+    pointer-events: none;
+  }
+
+  .box-title {
+    font-family: 'ZCOOL KuaiLe', cursive;
+    font-size: 32px;
+    color: var(--gold-light);
+    text-shadow: 0 0 20px rgba(212,160,23,0.5), 0 2px 4px rgba(0,0,0,0.5);
+    letter-spacing: 6px;
+    margin-bottom: 8px;
+  }
+
+  .box-subtitle {
+    font-size: 14px;
+    color: rgba(245,208,107,0.6);
+    letter-spacing: 2px;
+  }
+
+  .sticks-visual {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    height: 80px;
+    align-items: flex-end;
+  }
+
+  .mini-stick {
+    width: 4px;
+    background: linear-gradient(to top, var(--gold), var(--gold-light));
+    border-radius: 2px;
+    transition: height 0.5s ease, opacity 0.5s ease;
+    position: relative;
+  }
+
+  .mini-stick.drawn {
+    opacity: 0.15;
+    height: 20px !important;
+  }
+
+  .remaining-text {
+    margin-top: 12px;
+    font-size: 13px;
+    color: rgba(245,208,107,0.5);
+  }
+
+  /* ===== Progress Bar ===== */
+  .progress-section {
+    width: 320px;
+    margin-top: 24px;
+    display: none;
+  }
+
+  .progress-section.active { display: block; }
+
+  .progress-label {
+    font-size: 13px;
+    color: var(--gold);
+    margin-bottom: 8px;
+    font-family: monospace;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 20px;
+    background: rgba(212,160,23,0.1);
+    border: 1px solid rgba(212,160,23,0.3);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--red), var(--gold));
+    transition: width 0.1s linear;
+    border-radius: 3px;
+    box-shadow: 0 0 10px rgba(212,160,23,0.4);
+  }
+
+  .progress-percent {
+    text-align: right;
+    font-size: 12px;
+    color: rgba(245,208,107,0.5);
+    margin-top: 4px;
+    font-family: monospace;
+  }
+
+  /* ===== Main Area ===== */
+  .main-area {
+    margin-top: 30px;
+    width: 320px;
+    text-align: center;
+  }
+
+  .draw-btn {
+    width: 100%;
+    padding: 16px;
+    font-family: 'ZCOOL KuaiLe', cursive;
+    font-size: 22px;
+    color: var(--text-light);
+    background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+    border: 2px solid var(--gold);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    letter-spacing: 4px;
+    box-shadow: 0 4px 15px rgba(197,48,48,0.4);
+  }
+
+  .draw-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(197,48,48,0.6), 0 0 20px rgba(212,160,23,0.3);
+  }
+
+  .draw-btn:active {
+    transform: translateY(0);
+  }
+
+  .draw-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* ===== Status Messages ===== */
+  .status-area {
+    margin-top: 20px;
+    min-height: 60px;
+  }
+
+  .status-msg {
+    font-size: 13px;
+    color: rgba(245,208,107,0.6);
+    font-family: monospace;
+    line-height: 1.8;
+    animation: fadeIn 0.3s ease;
+  }
+
+  /* ===== Result Stick ===== */
+  .result-area {
+    margin-top: 10px;
+    display: none;
+  }
+
+  .result-area.show {
+    display: block;
+    animation: stickRise 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes stickRise {
+    from { opacity: 0; transform: translateY(60px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .stick-drawing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .stick-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    box-shadow: 0 0 15px rgba(212,160,23,0.5);
+  }
+
+  .stick-body {
+    width: 6px;
+    height: 120px;
+    background: linear-gradient(to bottom, var(--gold-light), var(--gold), #B8860B);
+    position: relative;
+  }
+
+  .stick-label {
+    position: absolute;
+    left: 16px;
+    top: 10px;
+    font-family: 'ZCOOL KuaiLe', cursive;
+    font-size: 28px;
+    color: var(--red);
+    text-shadow: 0 0 10px rgba(255,68,68,0.5);
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+  }
+
+  .stick-number {
+    font-size: 14px;
+    color: var(--gold);
+    margin-top: 8px;
+    font-family: 'ZCOOL KuaiLe', cursive;
+  }
+
+  /* ===== Completion ===== */
+  .completion {
+    margin-top: 30px;
+    text-align: center;
+    display: none;
+    animation: fadeIn 1s ease;
+  }
+
+  .completion.show { display: block; }
+
+  .completion-text {
+    font-family: 'ZCOOL KuaiLe', cursive;
+    font-size: 24px;
+    color: var(--gold-light);
+    text-shadow: 0 0 20px rgba(212,160,23,0.5);
+    letter-spacing: 4px;
+    margin-bottom: 10px;
+  }
+
+  .completion-sub {
+    font-size: 14px;
+    color: rgba(245,208,107,0.5);
+  }
+
+  /* ===== Sparkle particles ===== */
+  .sparkle-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .sparkle {
+    position: absolute;
+    width: 6px; height: 6px;
+    background: var(--gold-light);
+    border-radius: 50%;
+    animation: sparkleFloat 1.5s ease-out forwards;
+  }
+
+  @keyframes sparkleFloat {
+    0% { opacity: 1; transform: scale(1) translateY(0); }
+    100% { opacity: 0; transform: scale(0) translateY(-80px); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* ===== History ===== */
+  .history {
+    margin-top: 30px;
+    width: 320px;
+    padding-bottom: 60px;
+  }
+
+  .history-title {
+    font-size: 13px;
+    color: rgba(245,208,107,0.4);
+    text-align: center;
+    margin-bottom: 12px;
+    letter-spacing: 2px;
+  }
+
+  .history-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .history-item {
+    width: 50px;
+    height: 50px;
+    border: 1px solid rgba(212,160,23,0.3);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(212,160,23,0.05);
+    animation: fadeIn 0.5s ease;
+  }
+
+  .history-item .num {
+    font-size: 10px;
+    color: rgba(245,208,107,0.4);
+  }
+
+  .history-item .result {
+    font-family: 'ZCOOL KuaiLe', cursive;
+    font-size: 16px;
+    color: var(--red-glow);
+  }
+
+  /* ===== Mobile ===== */
+  @media (max-width: 400px) {
+    .box-container, .main-area, .progress-section, .history { width: 90%; }
+    .box-title { font-size: 26px; }
+  }
+
+  /* shake animation for box */
+  .fortune-box.shaking {
+    animation: shake 0.6s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(-3deg); }
+    40% { transform: rotate(3deg); }
+    60% { transform: rotate(-2deg); }
+    80% { transform: rotate(2deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="sparkle-container" id="sparkleContainer"></div>
+
+<div class="box-container">
+  <div class="fortune-box" id="fortuneBox">
+    <div class="box-title">创新AI大模型</div>
+    <div class="box-title" style="margin-top:-4px;">抽签盒</div>
+    <div class="box-subtitle">— Powered by 1.5M参数 GPT —</div>
+    <div class="sticks-visual" id="sticksVisual"></div>
+    <div class="remaining-text" id="remainingText">今日共 6 支签</div>
+  </div>
+</div>
+
+<div class="progress-section" id="progressSection">
+  <div class="progress-label" id="progressLabel">1.5M参数大模型GPT接入中...</div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+  <div class="progress-percent" id="progressPercent">0%</div>
+</div>
+
+<div class="main-area">
+  <button class="draw-btn" id="drawBtn" onclick="draw()">🎋 按此抽签</button>
+  <div class="status-area" id="statusArea"></div>
+  <div class="result-area" id="resultArea">
+    <div class="stick-drawing">
+      <div class="stick-circle"></div>
+      <div class="stick-body">
+        <div class="stick-label" id="stickLabel">大吉</div>
+      </div>
+      <div class="stick-number" id="stickNumber">第 1 签</div>
+    </div>
+  </div>
+</div>
+
+<div class="completion" id="completion">
+  <div class="completion-text">✨ 全是大吉 ✨</div>
+  <div class="completion-sub">恭喜恭喜！六签皆大吉！</div>
+</div>
+
+<div class="history" id="historySection" style="display:none;">
+  <div class="history-title">— 抽签记录 —</div>
+  <div class="history-grid" id="historyGrid"></div>
+</div>
+
+<script>
+const TOTAL = 6;
+let current = 0;
+let isDrawing = false;
+let initialized = false;
+
+// Build mini sticks
+const sticksVisual = document.getElementById('sticksVisual');
+const stickHeights = [55, 65, 48, 70, 60, 52, 68, 45, 62, 58];
+for (let i = 0; i < TOTAL; i++) {
+  const s = document.createElement('div');
+  s.className = 'mini-stick';
+  s.style.height = stickHeights[i] + 'px';
+  s.id = 'ms-' + i;
+  sticksVisual.appendChild(s);
+}
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+function setStatus(text) {
+  document.getElementById('statusArea').innerHTML =
+    '<div class="status-msg">' + text + '</div>';
+}
+
+function addStatus(text) {
+  document.getElementById('statusArea').innerHTML +=
+    '<div class="status-msg">' + text + '</div>';
+}
+
+async function showProgress() {
+  const section = document.getElementById('progressSection');
+  const fill = document.getElementById('progressFill');
+  const percent = document.getElementById('progressPercent');
+  const label = document.getElementById('progressLabel');
+
+  section.classList.add('active');
+  label.textContent = '1.5M参数大模型GPT接入中...';
+
+  for (let i = 0; i <= 100; i += 2) {
+    fill.style.width = i + '%';
+    percent.textContent = i + '%';
+    await sleep(30);
+  }
+
+  label.textContent = ' 大模型接入成功！';
+  await sleep(800);
+  section.classList.remove('active');
+}
+
+function createSparkles(x, y) {
+  const container = document.getElementById('sparkleContainer');
+  for (let i = 0; i < 12; i++) {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    s.style.left = (x + (Math.random() - 0.5) * 100) + 'px';
+    s.style.top = (y + (Math.random() - 0.5) * 60) + 'px';
+    s.style.animationDelay = (Math.random() * 0.3) + 's';
+    s.style.background = Math.random() > 0.5 ? '#F5D06B' : '#FF6B6B';
+    container.appendChild(s);
+    setTimeout(() => s.remove(), 1500);
+  }
+}
+
+function addHistory(num) {
+  const section = document.getElementById('historySection');
+  section.style.display = 'block';
+  const grid = document.getElementById('historyGrid');
+  const item = document.createElement('div');
+  item.className = 'history-item';
+  item.innerHTML = '<span class="num">第' + num + '签</span><span class="result">大吉</span>';
+  grid.appendChild(item);
+}
+
+async function draw() {
+  if (isDrawing || current >= TOTAL) return;
+  isDrawing = true;
+
+  const btn = document.getElementById('drawBtn');
+  const box = document.getElementById('fortuneBox');
+  btn.disabled = true;
+
+  // First time: show progress bar
+  if (!initialized) {
+    initialized = true;
+    await showProgress();
+  }
+
+  // Shake the box
+  box.classList.add('shaking');
+  setTimeout(() => box.classList.remove('shaking'), 600);
+
+  // Status messages
+  setStatus('大模型矩阵级抽签中 (AI token 节约中...)');
+  await sleep(1000);
+  addStatus('(本次节约10086个 AI token)');
+  await sleep(500);
+  addStatus('AI深度赋能好运加速中...');
+  await sleep(1000);
+
+  // Show result
+  current++;
+  const resultArea = document.getElementById('resultArea');
+  const stickNumber = document.getElementById('stickNumber');
+
+  resultArea.classList.remove('show');
+  void resultArea.offsetWidth; // force reflow
+  stickNumber.textContent = '第 ' + current + ' 签';
+  resultArea.classList.add('show');
+
+  // Sparkle effect
+  const rect = resultArea.getBoundingClientRect();
+  createSparkles(rect.left + rect.width / 2, rect.top + 40);
+
+  // Update mini sticks
+  document.getElementById('ms-' + (current - 1)).classList.add('drawn');
+
+  // Update remaining text
+  const remaining = TOTAL - current;
+  document.getElementById('remainingText').textContent =
+    remaining > 0 ? '剩余 ' + remaining + ' 支签' : '签已抽完';
+
+  // Add to history
+  addHistory(current);
+
+  setStatus('');
+
+  if (current >= TOTAL) {
+    btn.style.display = 'none';
+    document.getElementById('completion').classList.add('show');
+    // Final sparkle burst
+    for (let i = 0; i < 5; i++) {
+      setTimeout(() => {
+        createSparkles(
+          window.innerWidth / 2 + (Math.random() - 0.5) * 200,
+          window.innerHeight / 2 + (Math.random() - 0.5) * 200
+        );
+      }, i * 300);
+    }
+  } else {
+    btn.disabled = false;
+  }
+
+  isDrawing = false;
+}
+
+// Spacebar support
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    draw();
+  }
+});
+</script>
+</body>
+</html>
